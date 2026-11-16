@@ -416,8 +416,9 @@ module Braintrust
             end
 
             # Format tool calls into OpenAI format
+            # A Hash by ID before ruby_llm 2.2, a ToolCall::Collection after; both iterate with each_value.
             def format_tool_calls(tool_calls)
-              tool_calls.map do |_id, tc|
+              tool_calls.each_value.map do |tc|
                 args = tc.arguments
                 args_string = args.is_a?(String) ? args : JSON.generate(args)
 

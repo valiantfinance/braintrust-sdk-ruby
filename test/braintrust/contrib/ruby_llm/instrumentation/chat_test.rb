@@ -607,6 +607,25 @@ class Braintrust::Contrib::RubyLLM::Instrumentation::ChatE2ETest < Minitest::Tes
     end
   end
 
+  # --- Tool call formatting ---
+
+  def test_format_tool_calls_handles_a_hash_and_a_values_only_collection
+    call = Struct.new(:id, :name, :arguments).new("call_1", "weather", {"city" => "Sydney"})
+    collection = Class.new do
+      include Enumerable
+
+      def initialize(calls) = @calls = calls
+      def each(&) = @calls.each_value(&)
+      alias_method :each_value, :each
+    end
+    chat = Class.new { include Braintrust::Contrib::RubyLLM::Instrumentation::Chat }.new
+    expected = [{"id" => "call_1", "type" => "function",
+                 "function" => {"name" => "weather", "arguments" => '{"city":"Sydney"}'}}]
+
+    assert_equal expected, chat.send(:format_tool_calls, {"call_1" => call})
+    assert_equal expected, chat.send(:format_tool_calls, collection.new({"call_1" => call}))
+  end
+
   # --- Frozen hash handling ---
 
   def test_format_tool_schema_handles_frozen_hash
